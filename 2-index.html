@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06111f">
+<title>دوري المعلمين · Teachers' Quiz Show — Fast English</title>
+<style>
+  :root{
+    --bg:#06111f;
+    --bg2:#0a1a2e;
+    --panel:#0d2136;
+    --panel2:#122c47;
+    --line:#1e3d5c;
+    --gold:#f4c451;
+    --gold2:#ffd97a;
+    --ink:#ffffff;
+    --muted:#a9c0d6;
+    --ok:#38d39f;
+    --bad:#ff6b6b;
+    --shadow:0 18px 50px rgba(0,0,0,.55);
+    --c1:#f4c451;
+    --c2:#3ec1d3;
+    --c3:#ff7a7a;
+    --c4:#a78bfa;
+    --c5:#5ddb9b;
+    --c6:#ff9f45;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 700px at 80% -10%, #14395c 0%, rgba(20,57,92,0) 60%),
+      radial-gradient(900px 600px at 0% 110%, #10314d 0%, rgba(16,49,77,0) 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  .screen{position:fixed; inset:0; display:none; flex-direction:column; padding:clamp(10px,2.2vmin,34px);}
+  .screen.active{display:flex}
+  .ar{direction:rtl; unicode-bidi:isolate}
+  .en{unicode-bidi:isolate}
+
+  /* ---------- shared bits ---------- */
+  .brand{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:clamp(6px,1.4vmin,16px);
+    font-size:clamp(11px,1.25vmin,17px); letter-spacing:.12em; color:#7f9ab3;
+    text-transform:uppercase; pointer-events:none; z-index:5;
+  }
+  .btn{
+    -webkit-appearance:none; appearance:none; border:none; cursor:pointer;
+    font-family:inherit; font-weight:800; color:#08131f;
+    background:linear-gradient(180deg,var(--gold2),var(--gold));
+    border-radius:16px; padding:clamp(14px,2.4vmin,26px) clamp(22px,4vmin,48px);
+    font-size:clamp(17px,2.6vmin,30px); box-shadow:0 8px 0 #a8802a, var(--shadow);
+    transition:transform .06s ease, box-shadow .06s ease, filter .15s ease;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 4px 0 #a8802a}
+  .btn.ghost{
+    background:transparent; color:var(--gold); border:2px solid var(--line);
+    box-shadow:none; font-weight:700;
+  }
+  .btn.ghost:active{transform:none; background:#10263d}
+  .btn:focus-visible{outline:3px solid #7fd0ff; outline-offset:3px}
+
+  /* ---------- setup ---------- */
+  #screen-setup{align-items:center; justify-content:center; overflow:auto}
+  .setup-card{
+    width:min(1150px,100%); background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--line); border-radius:26px; padding:clamp(18px,3vmin,44px);
+    box-shadow:var(--shadow);
+  }
+  .kicker{color:var(--gold); font-weight:800; letter-spacing:.22em; font-size:clamp(11px,1.5vmin,16px); text-transform:uppercase}
+  h1{margin:.25em 0 .1em; font-size:clamp(30px,6.2vmin,74px); line-height:1.05; letter-spacing:-.01em}
+  .sub{color:var(--muted); font-size:clamp(14px,2vmin,24px); margin-bottom:.2em}
+  .row{display:flex; flex-wrap:wrap; gap:clamp(10px,1.6vmin,20px); align-items:center}
+  .field label{display:block; color:var(--muted); font-size:clamp(12px,1.6vmin,18px); margin-bottom:.35em; font-weight:700}
+  input[type=text]{
+    font-family:inherit; font-size:clamp(16px,2.1vmin,26px); font-weight:700;
+    background:#08182a; color:var(--ink); border:2px solid var(--line); border-radius:12px;
+    padding:.55em .8em; width:100%;
+  }
+  input[type=text]:focus{outline:none; border-color:var(--gold); background:#0a1e33}
+  .teams-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:clamp(10px,1.5vmin,18px); margin:clamp(10px,1.8vmin,22px) 0}
+  .swatch{display:inline-block; width:.85em; height:.85em; border-radius:50%; margin-inline-end:.45em; vertical-align:baseline}
+  .divider{height:1px; background:var(--line); margin:clamp(12px,2vmin,26px) 0}
+  .note{color:var(--muted); font-size:clamp(12px,1.55vmin,17px); line-height:1.6}
+  .count-btns{display:flex; gap:8px}
+  .count-btns button{
+    font-family:inherit; font-weight:800; font-size:clamp(15px,2vmin,24px);
+    width:clamp(44px,5.4vmin,62px); height:clamp(44px,5.4vmin,62px); border-radius:14px;
+    background:#08182a; color:var(--ink); border:2px solid var(--line); cursor:pointer;
+  }
+  .count-btns button.on{background:var(--gold); color:#08131f; border-color:var(--gold)}
+
+  /* ---------- round intro ---------- */
+  #screen-round{align-items:center; justify-content:center; text-align:center}
+  .round-num{font-size:clamp(60px,17vmin,200px); font-weight:900; color:transparent; -webkit-text-stroke:2px var(--gold); line-height:1; opacity:.9}
+  .round-title{font-size:clamp(30px,7.4vmin,92px); font-weight:900; margin:.1em 0}
+  .round-sub{font-size:clamp(17px,2.9vmin,34px); color:var(--muted); margin-bottom:.2em}
+  .round-rules{margin:clamp(8px,2vmin,24px) auto; max-width:1100px; font-size:clamp(15px,2.2vmin,26px); color:#d7e6f3; line-height:1.6}
+
+  /* ---------- question ---------- */
+  #screen-question{padding:clamp(8px,1.6vmin,26px)}
+  .qhead{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .qhead .tag{
+    background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+    padding:.35em 1em; font-size:clamp(12px,1.7vmin,20px); font-weight:800; color:var(--gold);
+  }
+  .qhead .tag span{color:var(--ink); font-weight:700}
+  .timer{
+    font-variant-numeric:tabular-nums; font-weight:900; line-height:1;
+    font-size:clamp(40px,10vmin,140px); color:var(--gold);
+    padding:.02em .28em; border-radius:20px; cursor:pointer; user-select:none;
+    min-width:1.9em; text-align:center;
+  }
+  .timer.warn{color:#ff9f45}
+  .timer.danger{color:var(--bad); animation:pulse .7s infinite alternate}
+  .timer.paused{opacity:.45}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+
+  .qmain{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; min-height:0; padding:clamp(4px,1vmin,14px) 0}
+  .qtext{
+    font-size:clamp(26px,5.6vmin,86px); font-weight:900; line-height:1.15;
+    letter-spacing:-.01em; max-width:1700px; text-wrap:balance;
+  }
+  .qhint{color:var(--muted); font-size:clamp(15px,2.4vmin,30px); margin-top:.5em}
+  .emojis.small{font-size:clamp(26px,4.6vmin,58px); margin-bottom:.12em; opacity:.95}
+  .qtext.long{font-size:clamp(22px,4.1vmin,58px); line-height:1.25}
+  .emojis{font-size:clamp(56px,15vmin,190px); line-height:1.1; letter-spacing:.06em; margin-bottom:.1em;
+    font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Segoe UI Symbol",sans-serif}
+  .opts{
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(8px,1.5vmin,20px);
+    width:min(1650px,100%); margin-top:clamp(10px,2.4vmin,30px);
+  }
+  .opt{
+    display:flex; align-items:center; gap:.6em;
+    background:var(--panel); border:2px solid var(--line); border-radius:16px;
+    padding:clamp(10px,1.7vmin,22px) clamp(12px,2vmin,26px);
+    font-size:clamp(17px,2.9vmin,42px); font-weight:700; text-align:left;
+  }
+  .opt .letter{
+    flex:none; width:1.7em; height:1.7em; border-radius:10px; display:grid; place-items:center;
+    background:#08182a; border:1px solid var(--line); font-size:.72em; color:var(--gold); font-weight:900;
+  }
+  .opt.right{background:rgba(56,211,159,.14); border-color:var(--ok); box-shadow:0 0 0 3px rgba(56,211,159,.18) inset}
+  .opt.right .letter{background:var(--ok); color:#052018; border-color:var(--ok)}
+  .answer{
+    margin-top:clamp(10px,2vmin,26px); font-size:clamp(26px,5.2vmin,76px); font-weight:900; color:var(--gold);
+    min-height:1.2em; opacity:0; transform:translateY(8px); transition:.22s ease;
+  }
+  .answer.show{opacity:1; transform:none}
+
+  /* ---------- team bar ---------- */
+  .teams{display:grid; gap:clamp(6px,1.2vmin,16px); margin-top:clamp(6px,1.2vmin,14px)}
+  .steps{display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(8px,1.4vmin,18px); margin:clamp(10px,1.9vmin,24px) 0 0}
+  .step{display:flex; gap:.55em; align-items:flex-start; background:#08182a; border:1px solid var(--line); border-radius:14px; padding:clamp(8px,1.3vmin,16px)}
+  .step .n{flex:none; width:1.85em; height:1.85em; border-radius:50%; background:var(--gold); color:#08131f;
+           font-weight:900; display:grid; place-items:center; font-size:clamp(13px,1.9vmin,24px); line-height:1}
+  .step .t{display:flex; flex-direction:column; gap:.15em; line-height:1.3}
+  .step .t b{font-weight:800; color:#fff; font-size:clamp(12px,1.65vmin,21px)}
+  .step .t span{color:var(--muted); font-size:clamp(11px,1.4vmin,17px)}
+  .teams.n2{grid-template-columns:repeat(2,1fr)}
+  .teams.n4{grid-template-columns:repeat(4,1fr)}
+  .teams.n5{grid-template-columns:repeat(5,1fr)}
+  .teams.n6{grid-template-columns:repeat(6,1fr)}
+  .team{
+    -webkit-appearance:none; appearance:none; cursor:pointer; font-family:inherit; text-align:center;
+    background:linear-gradient(180deg,#0f2740,#0b1d31);
+    border:3px solid var(--tc); border-radius:18px; padding:clamp(6px,1.2vmin,16px) clamp(6px,1vmin,14px);
+    color:var(--ink); transition:transform .07s ease, background .15s ease, box-shadow .15s ease;
+    position:relative; overflow:hidden;
+  }
+  .team:active{transform:translateY(3px)}
+  .team .tname{font-size:clamp(13px,1.9vmin,26px); font-weight:800; line-height:1.15; display:block; word-break:break-word}
+  .team .tscore{font-size:clamp(22px,3.6vmin,54px); font-weight:900; color:var(--tc); font-variant-numeric:tabular-nums; display:block; line-height:1.1}
+  .team .key{position:absolute; top:5px; inset-inline-start:6px; width:1.7em; height:1.7em; border-radius:50%;
+    background:var(--tc); color:#08131f; font-weight:900; display:grid; place-items:center;
+    font-size:clamp(11px,1.5vmin,20px); line-height:1; box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+  .team.got{background:linear-gradient(180deg,var(--tc),color-mix(in srgb,var(--tc) 70%, #000)); box-shadow:0 0 0 4px rgba(255,255,255,.14) inset}
+  .team.got .tscore,.team.got .tname{color:#08131f}
+  .team.got .key{color:rgba(8,19,31,.6)}
+  .team .tick{position:absolute; top:4px; inset-inline-end:10px; font-size:clamp(14px,1.8vmin,24px); color:#08131f; font-weight:900; opacity:0}
+  .team.got .tick{opacity:1}
+
+  .team.pop{animation:teampop .46s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes teampop{
+    0%{transform:scale(1); box-shadow:none}
+    35%{transform:scale(1.09); box-shadow:0 0 0 6px color-mix(in srgb,var(--tc) 55%, transparent), 0 0 60px color-mix(in srgb,var(--tc) 70%, transparent)}
+    100%{transform:scale(1); box-shadow:none}
+  }
+  .team .tem{font-size:1.15em}
+  .team .ppts{position:absolute; bottom:4px; inset-inline-end:10px; font-size:clamp(10px,1.3vmin,17px);
+    font-weight:900; color:var(--tc); opacity:.85}
+  .team.got .ppts{color:#08131f; opacity:.7}
+
+  .ibtn{
+    -webkit-appearance:none; appearance:none; cursor:pointer; font-family:inherit;
+    background:var(--panel2); border:1px solid var(--line); color:var(--ink);
+    border-radius:999px; padding:.3em .6em; font-size:clamp(12px,1.7vmin,20px);
+    line-height:1; font-weight:800;
+  }
+  .ibtn:hover{border-color:var(--gold)}
+  .ibtn.off{opacity:.4}
+
+  .cheerbox{position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; z-index:70}
+  .cheerbox span{
+    font-size:clamp(40px,10vmin,140px); font-weight:900; color:var(--gold); opacity:0;
+    text-align:center; line-height:1.15; padding:.16em .48em;
+    background:rgba(6,17,29,.93); border:3px solid rgba(242,193,78,.5);
+    border-radius:clamp(16px,2.6vmin,40px);
+    box-shadow:0 26px 80px rgba(0,0,0,.7);
+    max-width:92vw;
+  }
+  .cheerbox.show span{animation:cheerpop 2.2s ease forwards}
+  @keyframes cheerpop{
+    0%{opacity:0; transform:scale(.65)}
+    14%{opacity:1; transform:scale(1.08)}
+    30%{transform:scale(1)}
+    78%{opacity:1; transform:scale(1)}
+    100%{opacity:0; transform:scale(1.12)}
+  }
+  .win-fun{font-size:clamp(16px,2.5vmin,34px); font-weight:800; color:var(--gold); z-index:2; margin-top:clamp(6px,1.2vmin,16px)}
+
+  .hosthint{display:flex; justify-content:space-between; align-items:center; gap:10px; color:#6f8aa3; font-size:clamp(10px,1.3vmin,15px); margin-top:clamp(4px,1vmin,10px)}
+
+  /* ---------- scoreboard ---------- */
+  #screen-scores{justify-content:center}
+  .sb-title{font-size:clamp(24px,4.4vmin,60px); font-weight:900; text-align:center; margin-bottom:clamp(10px,2vmin,26px)}
+  .sb-rows{display:flex; flex-direction:column; gap:clamp(8px,1.6vmin,20px); width:min(1600px,100%); margin:0 auto}
+  .sb-row{display:grid; grid-template-columns:minmax(120px,22%) 1fr auto; align-items:center; gap:clamp(8px,1.6vmin,22px)}
+  .sb-name{font-size:clamp(15px,2.4vmin,34px); font-weight:800; text-align:end; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .sb-track{background:#08182a; border:1px solid var(--line); border-radius:14px; height:clamp(26px,4.6vmin,62px); overflow:hidden}
+  .sb-fill{height:100%; width:0; border-radius:14px; transition:width .9s cubic-bezier(.2,.9,.2,1); background:var(--tc)}
+  .sb-pts{font-size:clamp(18px,3vmin,44px); font-weight:900; color:var(--tc); font-variant-numeric:tabular-nums; min-width:2.2em; text-align:end}
+
+  /* ---------- winner ---------- */
+  #screen-winner{align-items:center; justify-content:center; text-align:center}
+  #confetti{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+  .win-label{color:var(--gold); font-weight:800; letter-spacing:.2em; font-size:clamp(12px,1.8vmin,20px); text-transform:uppercase; z-index:2}
+  .win-name{font-size:clamp(40px,10vmin,150px); font-weight:900; line-height:1.05; margin:.1em 0; z-index:2; text-wrap:balance}
+  .win-score{font-size:clamp(20px,3.4vmin,44px); color:var(--muted); z-index:2}
+  .win-table{display:flex; gap:clamp(8px,1.6vmin,20px); flex-wrap:wrap; justify-content:center; margin:clamp(14px,2.6vmin,34px) 0; z-index:2}
+  .win-chip{
+    border:2px solid var(--tc); border-radius:16px; padding:clamp(8px,1.4vmin,18px) clamp(12px,2vmin,26px);
+    font-weight:800; font-size:clamp(14px,2vmin,28px);
+  }
+  .win-chip b{color:var(--tc); font-size:1.25em; font-variant-numeric:tabular-nums}
+
+  /* ---------- mobile ---------- */
+  @media (max-width:820px), (orientation:portrait) and (max-width:1000px){
+    .opts{grid-template-columns:1fr}
+    .teams.n4,.teams.n5,.teams.n6{grid-template-columns:repeat(2,1fr)}
+    .sb-row{grid-template-columns:minmax(70px,34%) 1fr auto}
+    .brand{position:static; transform:none; text-align:center; margin-top:8px; bottom:auto}
+    .qtext{font-size:clamp(22px,6.4vmin,40px)}
+    .timer{font-size:clamp(34px,9vmin,64px)}
+    .qhead{flex-wrap:wrap; gap:6px}
+    .qhead .tag{font-size:11px; padding:.28em .7em}
+    .qhead .btn{padding:.45em .7em; font-size:13px}
+    .hosthint{display:none}
+    .qmain{padding:6px 0}
+    .steps{grid-template-columns:1fr 1fr}
+    .step .t b{font-size:12px}
+    .step .t span{font-size:11px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= SETUP ================= -->
+<section id="screen-setup" class="screen active">
+  <div class="setup-card">
+    <div style="text-align:center">
+    <div class="kicker">Fast English · Teacher Event</div>
+    <h1 class="ar">دوري المعلمين</h1>
+    <div class="sub en" style="font-size:clamp(18px,2.8vmin,32px); color:var(--gold); font-weight:800">Teachers' Quiz Show</div>
+    <div class="sub ar">مدرسة عبد الله بن عمر · عبري · سلطنة عمان</div>
+    <div class="sub en">Abdullah bin Omar School · Ibri, Oman</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div class="t"><b class="ar">اكتب أسماء الفرق</b><span class="en">Write the team names</span></div></div>
+      <div class="step"><span class="n">2</span><div class="t"><b class="ar">السؤال يظهر على الشاشة</b><span class="en">The question appears</span></div></div>
+      <div class="step"><span class="n">3</span><div class="t"><b class="ar">اضغط رقم الفريق اللي جاوب</b><span class="en">Tap the number of the team that answered</span></div></div>
+      <div class="step"><span class="n">4</span><div class="t"><b class="ar">الإجابة ثم التالي</b><span class="en">Show the answer, then Next</span></div></div>
+    </div>
+
+    <div class="row" style="justify-content:space-between; margin-top:clamp(12px,2vmin,26px)">
+      <div>
+        <label class="ar" style="color:var(--muted); font-weight:700; font-size:clamp(13px,1.7vmin,19px)">عدد الفرق / Number of teams</label>
+        <div class="count-btns" id="countBtns" style="margin-top:.5em">
+          <button data-n="4" class="on">4</button>
+          <button data-n="5">5</button>
+          <button data-n="6">6</button>
+        </div>
+      </div>
+      <div class="field" style="min-width:min(340px,100%)">
+        <label class="ar">اسم الفعالية (يظهر في الأعلى) / Event title</label>
+        <input type="text" id="eventName" value="فعالية المعلمين — Teachers' Day Quiz">
+      </div>
+    </div>
+
+    <div class="teams-grid" id="teamsGrid"></div>
+
+    <div class="row" style="justify-content:space-between; margin-top:6px">
+      <div class="note ar">٣ جولات × ١٢ سؤال + جولة بونص ٦ أسئلة · التايمر يشتغل لوحده</div>
+      <div class="row">
+        <button class="btn ghost" id="btnResume" style="display:none">استكمال آخر لعبة · Resume</button>
+        <button class="btn ghost" id="btnDemo">تجربة سريعة · Quick demo</button>
+        <button class="btn" id="btnStart">ابدأ اللعب · Start</button>
+      </div>
+    </div>
+  </div>
+  <div class="brand">Fast English — Mr. Mahmoud Fouad</div>
+</section>
+
+<!-- ================= ROUND INTRO ================= -->
+<section id="screen-round" class="screen">
+  <div class="round-num" id="roundNum">1</div>
+  <div class="round-title ar" id="roundTitleAr"></div>
+  <div class="round-title en" id="roundTitleEn" style="font-size:clamp(20px,4vmin,52px); color:var(--gold)"></div>
+  <div class="round-rules ar" id="roundRules"></div>
+  <div style="margin-top:clamp(10px,2.4vmin,32px)">
+    <button class="btn" id="btnRoundGo">يلا بينا · Let's go</button>
+  </div>
+  <div class="brand">Fast English — Mr. Mahmoud Fouad</div>
+</section>
+
+<!-- ================= QUESTION ================= -->
+<section id="screen-question" class="screen">
+  <div class="qhead">
+    <div class="row" style="gap:10px">
+      <div class="tag"><span id="qRoundTag"></span></div>
+      <div class="tag"><span id="qCounter"></span></div>
+      <button class="ibtn" id="btnWrong" title="صوت إجابة غلط (X)">✗</button>
+      <button class="ibtn" id="btnCheer" title="كلمة تشجيع (C)">👏</button>
+      <button class="ibtn" id="btnMute" title="الصوت (M)">🔊</button>
+    </div>
+    <div class="timer" id="timer" title="اضغط لإيقاف/تشغيل الوقت">20</div>
+    <div class="row" style="gap:10px">
+      <button class="btn ghost" id="btnReveal" style="padding:.5em 1em; font-size:clamp(14px,1.9vmin,22px)">الإجابة · Answer</button>
+      <button class="btn" id="btnNext" style="padding:.5em 1em; font-size:clamp(14px,1.9vmin,22px)">التالي · Next</button>
+    </div>
+  </div>
+
+  <div class="qmain">
+    <div class="emojis" id="qEmojis" style="display:none"></div>
+    <div class="qtext" id="qText"></div>
+    <div class="qhint ar" id="qHint" style="display:none"></div>
+    <div class="opts" id="qOpts" style="display:none"></div>
+    <div class="answer" id="qAnswer"></div>
+  </div>
+
+  <div class="teams" id="teamsBar"></div>
+  <div class="hosthint">
+    <span class="ar">مسافة = التالي · ١–٦ = نقاط · C = تشجيع · X = صوت غلط · T = الوقت · F = شاشة كاملة</span>
+    <span class="en">Space = next · 1–6 = points · C = cheer · X = wrong sound · T = timer · F = fullscreen</span>
+  </div>
+  <div class="brand">Fast English — Mr. Mahmoud Fouad</div>
+</section>
+
+<!-- ================= SCORES ================= -->
+<section id="screen-scores" class="screen">
+  <div class="sb-title ar" id="sbTitle">النتايج</div>
+  <div class="sb-rows" id="sbRows"></div>
+  <div style="text-align:center; margin-top:clamp(12px,2.6vmin,34px)">
+    <button class="btn" id="btnAfterScores">التالي · Next</button>
+  </div>
+  <div class="brand">Fast English — Mr. Mahmoud Fouad</div>
+</section>
+
+<!-- ================= WINNER ================= -->
+<section id="screen-winner" class="screen">
+  <canvas id="confetti"></canvas>
+  <div class="win-label">Winner · الفريق الفايز</div>
+  <div class="win-name" id="winName"></div>
+  <div class="win-score" id="winScore"></div>
+  <div class="win-fun" id="winFun"></div>
+  <div class="win-table" id="winTable"></div>
+  <div class="row" style="z-index:2">
+    <button class="btn ghost" id="btnNewGame">لعبة جديدة · New game</button>
+  </div>
+  <div class="brand">Fast English — Mr. Mahmoud Fouad</div>
+</section>
+
+<div class="cheerbox" id="cheerBox"><span id="cheerText"></span></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   QUESTION BANK — written for teachers, not students
+   ========================================================= */
+const ROUNDS = [
+  {
+    ar:"الجولة الأولى — أساسيات القواعد",
+    en:"Round 1 — Grammar Basics",
+    secs:20,
+    rules:"١٢ سؤال · ٢٠ ثانية للسؤال · قواعد بسيطة: a/an، الجمع، المضارع، الماضي، حروف الجر، المقارنة، الضمائر.",
+    type:"mc",
+    questions:[
+      {q:"I have ___ orange in my bag.", opts:["a","an","the","some"], a:1, hint:"a ولا an؟"},
+      {q:"Plural of BOX?", opts:["boxs","boxes","boxies","box"], a:1, hint:"جمع box"},
+      {q:"He ___ to work by car every day.", opts:["go","goes","going","went"], a:1, hint:"he + فعل"},
+      {q:"She ___ like coffee.", opts:["don\u2019t","doesn\u2019t","isn\u2019t","not"], a:1, hint:"نفي المضارع"},
+      {q:"We ___ to Muscat yesterday.", opts:["go","goes","went","going"], a:2, hint:"ماضي go"},
+      {q:"They ___ football last Friday.", opts:["play","plays","played","playing"], a:2, hint:"ماضي play"},
+      {q:"The keys are ___ the table.", opts:["in","on","at","under"], a:1, hint:"فوق السطح"},
+      {q:"The lesson starts ___ 8 o\u2019clock.", opts:["in","on","at","to"], a:2, hint:"مع الساعة"},
+      {q:"This room is ___ than that one.", opts:["big","bigger","biggest","more big"], a:1, hint:"مقارنة بين اتنين"},
+      {q:"He is the ___ boy in the class.", opts:["tall","taller","tallest","more tall"], a:2, hint:"الأكبر في الفصل"},
+      {q:"This is Sara. ___ is my sister.", opts:["He","She","It","They"], a:1, hint:"ضمير للبنت"},
+      {q:"___ you like tea?", opts:["Does","Do","Is","Are"], a:1, hint:"سؤال بـ you"}
+    ]
+  },
+  {
+    ar:"الجولة التانية — ألغاز بالإنجليزي",
+    en:"Round 2 — English Riddles",
+    secs:30,
+    rules:"١٢ لغز بالإنجليزي · ٣٠ ثانية · ٤ اختيارات والصح واحد · الإيموجي الصغير تلميح.",
+    type:"riddle",
+    questions:[
+      {es:"🕐", q:"I have hands but I cannot clap. What am I?", opts:["A clock","A chair","A book","A window"], a:0, hint:"في البيت وفي المدرسة"},
+      {es:"⌨️", q:"I have keys but no doors. What am I?", opts:["A keyboard","A car","A house","A bag"], a:0, hint:"على المكتب"},
+      {es:"👣", q:"The more you take, the more you leave behind. What are they?", opts:["Footsteps","Money","Photos","Sand"], a:0, hint:"بتمشي وتسيبه وراك"},
+      {es:"🎂", q:"I go up and never come down. What am I?", opts:["Age","A balloon","A lift","The sun"], a:0, hint:"بيكبر كل سنة"},
+      {es:"🧽", q:"I am full of holes but I still hold water. What am I?", opts:["A sponge","A cup","A basket","A net"], a:0, hint:"في المطبخ"},
+      {es:"🪑", q:"I have legs but I cannot walk. What am I?", opts:["A table","A dog","A bus","A shoe"], a:0, hint:"في البيت"},
+      {es:"🍾", q:"What has a neck but no head?", opts:["A bottle","A shirt","A bird","A pen"], a:0, hint:"بتشرب منها"},
+      {es:"🛁", q:"What gets wetter the more it dries?", opts:["A towel","A shirt","A sponge","A mirror"], a:0, hint:"بعد الحمام"},
+      {es:"🐘", q:"I have a long nose and big ears. What am I?", opts:["An elephant","A horse","A cat","A camel"], a:0, hint:"حيوان"},
+      {es:"☀️", q:"It gives us light and heat in the day. What is it?", opts:["The sun","The moon","A lamp","A fire"], a:0, hint:"في السما"},
+      {es:"❄️", q:"I am white and cold and I fall from the sky. What am I?", opts:["Snow","Rain","Sand","Sugar"], a:0, hint:"في الشتا"},
+      {es:"🛏️", q:"I have a bed but I never sleep. What am I?", opts:["A river","A hotel","A cat","A garden"], a:0, hint:"مياه بتجري"}
+    ]
+  },
+  {
+    ar:"الجولة التالتة — كلمات الحياة اليومية بسرعة",
+    en:"Round 3 — Everyday Words · 10 seconds",
+    secs:10,
+    rules:"١٢ كلمة من الحياة اليومية · ١٠ ثواني للسؤال · أول إجابة صح تاخد نقطة.",
+    type:"short",
+    questions:[
+      {q:"How do you say «مطبخ» in English?", a:"KITCHEN", hint:"فيه الأكل"},
+      {q:"How do you say «سوق» in English?", a:"MARKET", hint:"بنشتري منه"},
+      {q:"How do you say «طريق» in English?", a:"ROAD", hint:"في الشارع"},
+      {q:"How do you say «عيلة» in English?", a:"FAMILY", hint:"في البيت"},
+      {q:"How do you say «طقس» in English?", a:"WEATHER", hint:"حار ولا بارد"},
+      {q:"How do you say «شغل» in English?", a:"WORK", hint:"كل يوم الصبح"},
+      {q:"How do you say «مستشفى» in English?", a:"HOSPITAL", hint:"لما نتعب"},
+      {q:"How do you say «مواصلات» in English?", a:"TRANSPORT", hint:"باص وسيارة"},
+      {q:"Opposite of HOT?", a:"COLD", hint:"برد"},
+      {q:"Opposite of BIG?", a:"SMALL", hint:"صغير"},
+      {q:"Complete: I go to work by ___ (سيارة).", a:"CAR", hint:"عجلات"},
+      {q:"What do you drink every day?", a:"WATER", hint:"ماء"}
+    ]
+  }
+];
+
+ROUNDS.push({
+  ar:"جولة البونص — ضحك",
+  en:"Bonus Round — Fun",
+  secs:20,
+  pts:2,
+  rules:"٦ أسئلة خفيفة عن المدرسة والمعلمين · إجابة الفصل هي الصح · كل إجابة بنقطتين.",
+  type:"fun",
+  questions:[
+    {es:"🍵", q:"مين أكتر فريق هيشرب شاي في الفسحة؟", opts:"TEAMS", a:null, joke:"الفصل كله عارف الإجابة 😄"},
+    {es:"☕", q:"كام كوباية شاي في اليوم في المدرسة؟", opts:["١٠ كوبايات","٢٥ كوباية","٥٠ كوباية","مفيش حد بيعدّ"], a:null, joke:"الشاي نفسه مش عارف الرقم ☕"},
+    {es:"🏃", q:"أنهي فريق هيخلص الفسحة الأول؟", opts:"TEAMS", a:null, joke:"السرعة مش كل حاجة… بس بتفرق 😄"},
+    {es:"🌅", q:"مين الفريق اللي بيوصل المدرسة الأول الصبح؟", opts:"TEAMS", a:null, joke:"الصبح بيرحم اللي بيصحى بدري 😴"},
+    {es:"🗣️", q:"إيه أكتر حاجة بتتقال في غرفة المعلمين؟", opts:["شاي ولا قهوة؟","مين شاف المفتاح؟","الامتحانات خلصت ولا لسه؟","الطلاب ما بيعملوش الواجب"], a:null, joke:"كلهم صح في نفس الوقت 😂"},
+    {es:"😄", q:"مين الفريق اللي هياخد بونص الضحك؟", opts:"TEAMS", a:null, joke:"البونص للي ضحّك أكتر — بقرار الفصل 🎉"}
+  ]
+});
+
+const TEAM_EMOJIS = ["🦁","🦅","🐬","🦊","🐺","🐼"];
+const CHEERS = ["Nice! 👏","Well done! 🌟","Too easy for you! 😄","Bravo! 🎉","Too fast! ⚡","Keep going! 💪","أحسنت! 👏","كده يا معلم! 🌟","ماشاء الله! 🎉","تمام كده! 👍"];
+const FUNNY_LINES = ["الفريق ده يستاهل كوباية شاي كبيرة 🍵","الأسئلة كانت سهلة عليكم! 😄","المرة الجاية نعمل جولة إملاء 😅","مبروك! الجايزة دعاء من المدير 🤲","مفيش خسارة… كلكم أساتذة 🎓"];
+
+const DEMO_ROUND = {
+  ar:"تجربة سريعة",
+  en:"Quick demo",
+  secs:30,
+  rules:"",
+  type:"mixed",
+  questions:[
+    {q:"___ apple is red.", opts:["A","An","The","Some"], a:1, hint:"a ولا an؟"},
+    {e:"🚗", q:"What is the word?", a:"CAR", hint:"مواصلات"},
+    {q:"Past simple of EAT?", a:"ATE", hint:"ماضي eat"}
+  ]
+};
+
+const COLORS = ["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)","var(--c6)"];
+const DEFAULT_NAMES = ["الفريق الأحمر","الفريق الأزرق","الفريق الأخضر","الفريق الذهبي","الفريق البنفسجي","الفريق البرتقالي"];
+const PLACEHOLDER_NAMES = ["Red Team","Blue Team","Green Team","Gold Team","Purple Team","Orange Team"];
+const DEFAULT_NAMES_EN = ["Red Team","Blue Team","Green Team","Gold Team","Purple Team","Orange Team"];
+const LS_TEAMS = "teachersQuiz.teams.v1";
+const LS_STATE = "teachersQuiz.state.v1";
+
+const S = {
+  teams: [],
+  eventName: "",
+  demo: false,
+  muted: false,
+  ri: 0, qi: 0,
+  revealed: false,
+  awarded: {},
+  timer: {left: 0, running: false, id: null},
+  scoresShownFor: null
+};
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+};
+
+/* ---------- audio (no files, WebAudio only) ---------- */
+let actx = null;
+function beep(freq, dur, type, gain){
+  if(S.muted) return;
+  try{
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.value = gain == null ? .12 : gain;
+    o.connect(g); g.connect(actx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + (dur||.15));
+    o.stop(actx.currentTime + (dur||.15) + .02);
+  }catch(e){}
+}
+const sTick   = () => beep(1000,.05,"square",.035);
+const sEnd    = () => {beep(220,.35,"sawtooth",.1); setTimeout(()=>beep(160,.4,"sawtooth",.1),160);};
+const sPoint  = () => {beep(880,.1,"triangle",.1); setTimeout(()=>beep(1320,.14,"triangle",.1),90);};
+const sWrong  = () => {beep(190,.2,"sawtooth",.09); setTimeout(()=>beep(140,.24,"sawtooth",.09),150);};
+
+/* ---------- setup screen ---------- */
+function renderTeamInputs(n){
+  const grid = $("teamsGrid");
+  const cur = Array.from(grid.querySelectorAll("input")).map(i => i.value);
+  grid.innerHTML = "";
+  for(let i=0;i<n;i++){
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const label = document.createElement("label");
+    label.innerHTML = '<span class="swatch" style="background:'+COLORS[i]+'"></span>' +
+      '<span class="tem" style="font-size:1.2em">'+TEAM_EMOJIS[i]+'</span> ' +
+      '<span class="ar">الفريق '+(i+1)+'</span> <span class="en" style="opacity:.7">· Team '+(i+1)+'</span>';
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.dataset.i = i;
+    inp.value = cur[i] || DEFAULT_NAMES[i];
+    inp.placeholder = PLACEHOLDER_NAMES[i];
+    inp.setAttribute("aria-label","Team " + (i+1) + " name");
+    wrap.appendChild(label); wrap.appendChild(inp);
+    grid.appendChild(wrap);
+  }
+}
+
+function loadTeams(){
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(LS_TEAMS) || "null"); }catch(e){}
+  if(saved && saved.names && saved.names.length >= 4){
+    renderTeamInputs(saved.names.length);
+    document.querySelectorAll("#countBtns button").forEach(b =>
+      b.classList.toggle("on", +b.dataset.n === saved.names.length));
+    document.querySelectorAll("#teamsGrid input").forEach((inp,i) => { if(saved.names[i]) inp.value = saved.names[i]; });
+    if(saved.eventName) $("eventName").value = saved.eventName;
+  } else {
+    renderTeamInputs(4);
+  }
+}
+
+function readTeams(){
+  const inputs = Array.from(document.querySelectorAll("#teamsGrid input"));
+  return inputs.map((inp,i) => ({
+    name: (inp.value || DEFAULT_NAMES[i]).trim() || DEFAULT_NAMES[i],
+    color: COLORS[i],
+    emoji: TEAM_EMOJIS[i],
+    score: 0
+  }));
+}
+
+function saveTeams(){
+  try{
+    localStorage.setItem(LS_TEAMS, JSON.stringify({
+      names: Array.from(document.querySelectorAll("#teamsGrid input")).map(i => i.value),
+      eventName: $("eventName").value
+    }));
+  }catch(e){}
+}
+
+/* ---------- game flow ---------- */
+function startGame(){
+  saveTeams();
+  S.demo = false;
+  S.teams = readTeams();
+  S.eventName = $("eventName").value.trim();
+  S.ri = 0; S.qi = 0; S.revealed = false; S.awarded = {};
+  S.scoresShownFor = null;
+  try{ localStorage.removeItem(LS_STATE); }catch(e){}
+  roundIntro();
+}
+
+function roundIntro(){
+  const r = ROUNDS[S.ri];
+  $("roundNum").textContent = String(S.ri+1);
+  $("roundTitleAr").textContent = r.ar;
+  $("roundTitleEn").textContent = r.en;
+  $("roundRules").textContent = r.rules;
+  show("screen-round");
+  persist();
+}
+
+function startRound(){
+  S.qi = 0;
+  question();
+}
+
+function currentRound(){ return S.demo ? DEMO_ROUND : ROUNDS[S.ri]; }
+
+function question(){
+  const r = currentRound();
+  const q = r.questions[S.qi];
+  S.revealed = false; S.awarded = {};
+
+  const pts = r.pts || 1;
+  $("qRoundTag").textContent = S.demo ? "تجربة · Demo"
+    : ((S.ri+1) + " / " + ROUNDS.length + " · " + r.en + (pts > 1 ? " · +" + pts : ""));
+  $("qCounter").textContent = (S.qi+1) + " / " + r.questions.length;
+  $("qAnswer").classList.remove("show");
+  $("qAnswer").textContent = "";
+
+  const em = $("qEmojis"), tx = $("qText"), hn = $("qHint"), op = $("qOpts");
+  em.style.display = "none"; op.style.display = "none"; op.innerHTML = "";
+
+  em.className = "emojis";
+  if(q.e){
+    em.textContent = q.e;
+    em.style.display = "block";
+  } else if(q.es){
+    em.className = "emojis small";
+    em.textContent = q.es;
+    em.style.display = "block";
+  } else {
+    em.style.display = "none";
+  }
+  tx.textContent = q.q;
+  tx.className = "qtext" + (q.q.length > 52 ? " long" : "");
+
+  if(q.hint){ hn.textContent = q.hint; hn.style.display = "block"; }
+  else { hn.style.display = "none"; }
+
+  if(q.opts){
+    op.style.display = "grid";
+    const list = (q.opts === "TEAMS") ? S.teams.map(t => (t.emoji ? t.emoji + " " : "") + t.name) : q.opts;
+    list.forEach((o,i) => {
+      const d = document.createElement("div");
+      d.className = "opt";
+      d.dataset.i = i;
+      d.innerHTML = '<span class="letter">' + "ABCD"[i] + '</span><span>' + o + '</span>';
+      op.appendChild(d);
+    });
+  }
+
+  buildTeamsBar();
+  show("screen-question");
+  startTimer(r.secs);
+  persist();
+}
+
+function buildTeamsBar(){
+  const bar = $("teamsBar");
+  bar.className = "teams n" + S.teams.length;
+  bar.innerHTML = "";
+  S.teams.forEach((t,i) => {
+    const b = document.createElement("button");
+    b.className = "team" + (S.awarded[i] ? " got" : "");
+    b.style.setProperty("--tc", t.color);
+    b.dataset.i = i;
+    const rp = currentRound().pts || 1;
+    b.innerHTML = '<span class="key">' + (i+1) + '</span>' +
+                  '<span class="tick">✓</span>' +
+                  '<span class="tname"><span class="tem">' + (t.emoji || "") + '</span> ' + escapeHtml(t.name) + '</span>' +
+                  '<span class="tscore">' + t.score + '</span>' +
+                  (rp > 1 ? '<span class="ppts">+' + rp + '</span>' : '');
+    b.addEventListener("click", () => award(i));
+    bar.appendChild(b);
+  });
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+function award(i){
+  if(!S.teams[i]) return;
+  const pts = currentRound().pts || 1;
+  if(S.awarded[i]){ S.teams[i].score = Math.max(0, S.teams[i].score - pts); S.awarded[i] = false; }
+  else { S.teams[i].score += pts; S.awarded[i] = true; sPoint(); }
+  buildTeamsBar();
+  if(S.awarded[i]){
+    const el = document.querySelector('.team[data-i="' + i + '"]');
+    if(el){ el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 460); }
+  }
+  persist();
+}
+
+function reveal(){
+  const q = currentRound().questions[S.qi];
+  S.revealed = true;
+  const ans = $("qAnswer");
+  if(q.opts){
+    if(q.a != null){
+      document.querySelectorAll("#qOpts .opt").forEach(d => {
+        if(+d.dataset.i === q.a) d.classList.add("right");
+      });
+    }
+    ans.textContent = q.joke || "";
+  } else {
+    ans.textContent = q.a;
+  }
+  ans.classList.add("show");
+  stopTimer();
+  persist();
+}
+
+function next(){
+  const r = currentRound();
+  if(!S.revealed){ reveal(); return; }
+  stopTimer();
+  S.qi++;
+  if(S.qi >= r.questions.length){
+    if(S.demo){ demoFinish(); return; }
+    endRound(); return;
+  }
+  question();
+}
+
+function startDemo(){
+  S.demo = true;
+  S.teams = readTeams().slice(0, 2).map(t => ({name: t.name, color: t.color, emoji: t.emoji, score: 0}));
+  S.ri = 0; S.qi = 0; S.awarded = {}; S.revealed = false; S.pendingFinal = false;
+  question();
+}
+
+function demoFinish(){
+  stopTimer();
+  $("sbTitle").innerHTML = '<div class="ar">خلصت التجربة — كده طريقة اللعب واضحة</div>' +
+    '<div class="en" style="color:var(--gold); font-size:.55em">Demo finished — that is the whole game</div>';
+  renderBars($("sbRows"));
+  $("btnAfterScores").textContent = "ابدأ اللعبة الحقيقية · Start the real game";
+  show("screen-scores");
+}
+
+function endRound(){
+  stopTimer();
+  S.ri++;
+  if(S.ri >= ROUNDS.length){ scores(true); }
+  else { scores(false); }
+}
+
+function renderBars(rows){
+  rows.innerHTML = "";
+  const max = Math.max(1, ...S.teams.map(t => t.score));
+  S.teams.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "sb-row";
+    row.style.setProperty("--tc", t.color);
+    row.innerHTML = '<div class="sb-name">' + (t.emoji ? t.emoji + " " : "") + escapeHtml(t.name) + '</div>' +
+                    '<div class="sb-track"><div class="sb-fill"></div></div>' +
+                    '<div class="sb-pts">' + t.score + '</div>';
+    rows.appendChild(row);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      row.querySelector(".sb-fill").style.width = Math.max(3, (t.score / max) * 100) + "%";
+    }));
+  });
+}
+
+function scores(isFinal){
+  S.pendingFinal = isFinal;
+  $("sbTitle").innerHTML = isFinal
+    ? '<div class="ar">النتيجة النهائية</div><div class="en" style="color:var(--gold); font-size:.55em">Final score</div>'
+    : '<div class="ar">النتايج بعد الجولة ' + S.ri + '</div><div class="en" style="color:var(--gold); font-size:.55em">Scores after round ' + S.ri + '</div>';
+  renderBars($("sbRows"));
+  $("btnAfterScores").textContent = isFinal ? "الفايز · Winner" : "الجولة الجاية · Next round";
+  show("screen-scores");
+  persist();
+}
+
+function afterScores(){
+  if(S.demo){ startGame(); return; }
+  if(S.pendingFinal){ winner(); return; }
+  roundIntro();
+}
+
+function winner(){
+  const best = Math.max(...S.teams.map(t => t.score));
+  const winners = S.teams.filter(t => t.score === best);
+  $("winName").textContent = winners.map(w => (w.emoji ? w.emoji + " " : "") + w.name).join("  ·  ");
+  $("winScore").innerHTML =
+    '<div class="ar">' + (winners.length > 1 ? "تعادل بنتيجة " : "بنتيجة ") + best + ' نقطة</div>' +
+    '<div class="en" style="font-size:.75em">' + best + ' points</div>';
+  $("winFun").textContent = FUNNY_LINES[Math.floor(Math.random() * FUNNY_LINES.length)];
+  const table = $("winTable");
+  table.innerHTML = "";
+  S.teams.slice().sort((a,b) => b.score - a.score).forEach(t => {
+    const chip = document.createElement("div");
+    chip.className = "win-chip";
+    chip.style.setProperty("--tc", t.color);
+    chip.innerHTML = (t.emoji ? t.emoji + " " : "") + escapeHtml(t.name) + ' &nbsp;<b>' + t.score + '</b>';
+    table.appendChild(chip);
+  });
+  show("screen-winner");
+  startConfetti();
+  sEnd();
+  try{ localStorage.removeItem(LS_STATE); }catch(e){}
+}
+
+/* ---------- timer ---------- */
+function startTimer(secs){
+  stopTimer();
+  S.timer.left = secs;
+  S.timer.total = secs;
+  S.timer.running = true;
+  S.timer.lastTick = null;
+  paintTimer();
+  S.timer.id = setInterval(() => {
+    if(!S.timer.running) return;
+    S.timer.left -= 0.1;
+    if(S.timer.left <= 0){
+      S.timer.left = 0;
+      paintTimer();
+      stopTimer();
+      sEnd();
+      return;
+    }
+    paintTimer();
+  }, 100);
+}
+function paintTimer(){
+  const el = $("timer");
+  const v = Math.max(0, S.timer.left);
+  el.textContent = v >= 10 ? Math.ceil(v) : v.toFixed(1);
+  el.classList.toggle("paused", !S.timer.running && v > 0);
+  el.classList.toggle("warn", v <= S.timer.total*0.4 && v > S.timer.total*0.2);
+  el.classList.toggle("danger", v <= S.timer.total*0.2 && v > 0);
+  const whole = Math.ceil(v);
+  if(S.timer.running && whole > 0 && whole <= 3 && whole !== S.timer.lastTick){
+    S.timer.lastTick = whole;
+    sTick();
+  }
+}
+function stopTimer(){
+  if(S.timer.id){ clearInterval(S.timer.id); S.timer.id = null; }
+  S.timer.running = false;
+}
+function toggleTimer(){
+  if(!S.timer.id){ startTimer(Math.max(1, Math.ceil(S.timer.left || 10))); return; }
+  S.timer.running = !S.timer.running;
+  paintTimer();
+}
+
+/* ---------- persistence (survive a refresh at the event) ---------- */
+function persist(){
+  if(S.demo) return;
+  try{
+    localStorage.setItem(LS_STATE, JSON.stringify({
+      teams: S.teams, eventName: S.eventName, ri: S.ri, qi: S.qi,
+      screen: document.querySelector(".screen.active").id,
+      pendingFinal: !!S.pendingFinal,
+      at: Date.now()
+    }));
+  }catch(e){}
+}
+function checkResume(){
+  let st = null;
+  try{ st = JSON.parse(localStorage.getItem(LS_STATE) || "null"); }catch(e){}
+  if(!st || !st.teams || !st.teams.length) return;
+  const btn = $("btnResume");
+  btn.style.display = "inline-block";
+  btn.onclick = () => {
+    S.teams = st.teams; S.eventName = st.eventName || "";
+    S.ri = st.ri || 0; S.qi = st.qi || 0; S.pendingFinal = !!st.pendingFinal;
+    S.revealed = false; S.awarded = {};
+    if(st.screen === "screen-question") question();
+    else if(st.screen === "screen-scores") scores(!!st.pendingFinal);
+    else if(st.screen === "screen-winner") winner();
+    else roundIntro();
+  };
+}
+
+/* ---------- confetti ---------- */
+let confettiRAF = null;
+function startConfetti(){
+  const cv = $("confetti");
+  const ctx = cv.getContext("2d");
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  function size(){ cv.width = innerWidth*dpr; cv.height = innerHeight*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  size();
+  const cols = ["#f4c451","#ffd97a","#3ec1d3","#ff7a7a","#a78bfa","#5ddb9b","#ffffff"];
+  const parts = Array.from({length: 160}, () => ({
+    x: Math.random()*innerWidth, y: -Math.random()*innerHeight,
+    w: 6+Math.random()*8, h: 8+Math.random()*12,
+    vy: 60+Math.random()*140, vx: -40+Math.random()*80,
+    rot: Math.random()*Math.PI, vr: -3+Math.random()*6,
+    c: cols[(Math.random()*cols.length)|0]
+  }));
+  let last = performance.now();
+  if(confettiRAF) cancelAnimationFrame(confettiRAF);
+  function frame(t){
+    const dt = Math.min(.05, (t-last)/1000); last = t;
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    parts.forEach(p => {
+      p.x += p.vx*dt; p.y += p.vy*dt; p.rot += p.vr*dt;
+      if(p.y > innerHeight+30){ p.y = -30; p.x = Math.random()*innerWidth; }
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+    });
+    confettiRAF = requestAnimationFrame(frame);
+  }
+  confettiRAF = requestAnimationFrame(frame);
+}
+
+/* ---------- cheer + sound controls ---------- */
+let cheerTimer = null;
+function cheer(){
+  const box = $("cheerBox");
+  $("cheerText").textContent = CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  box.classList.remove("show");
+  void box.offsetWidth;
+  box.classList.add("show");
+  beep(1180,.08,"triangle",.07);
+  if(cheerTimer) clearTimeout(cheerTimer);
+  cheerTimer = setTimeout(() => box.classList.remove("show"), 2300);
+}
+function wrongSound(){ sWrong(); }
+function toggleMute(){
+  S.muted = !S.muted;
+  $("btnMute").textContent = S.muted ? "🔇" : "🔊";
+  $("btnMute").classList.toggle("off", S.muted);
+  if(!S.muted) beep(880,.08,"triangle",.07);
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target && e.target.tagName) || "";
+  if(tag === "INPUT" || tag === "TEXTAREA") return;
+  const onQ = $("screen-question").classList.contains("active");
+  if(onQ){
+    if(/^[1-6]$/.test(e.key)){ award(+e.key - 1); e.preventDefault(); return; }
+    if(e.key === " " || e.key === "ArrowRight" || e.key === "Enter"){ next(); e.preventDefault(); return; }
+    if(e.key === "r" || e.key === "R"){ reveal(); return; }
+    if(e.key === "t" || e.key === "T"){ toggleTimer(); return; }
+    if(e.key === "c" || e.key === "C"){ cheer(); return; }
+    if(e.key === "x" || e.key === "X"){ wrongSound(); return; }
+    if(e.key === "m" || e.key === "M"){ toggleMute(); return; }
+  }
+  if(e.key === "f" || e.key === "F"){
+    if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){}).call(document.documentElement); }
+    else { document.exitFullscreen(); }
+  }
+  if($("screen-round").classList.contains("active") && (e.key === " " || e.key === "Enter")){ startRound(); e.preventDefault(); }
+  if($("screen-scores").classList.contains("active") && (e.key === " " || e.key === "Enter")){ afterScores(); e.preventDefault(); }
+});
+
+/* ---------- wire up ---------- */
+$("countBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-n]");
+  if(!b) return;
+  document.querySelectorAll("#countBtns button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  renderTeamInputs(+b.dataset.n);
+});
+$("btnStart").addEventListener("click", startGame);
+$("btnDemo").addEventListener("click", startDemo);
+$("btnRoundGo").addEventListener("click", startRound);
+$("btnReveal").addEventListener("click", reveal);
+$("btnNext").addEventListener("click", next);
+$("btnAfterScores").addEventListener("click", afterScores);
+$("btnNewGame").addEventListener("click", () => {
+  if(confettiRAF){ cancelAnimationFrame(confettiRAF); confettiRAF = null; }
+  try{ localStorage.removeItem(LS_STATE); }catch(e){}
+  show("screen-setup");
+});
+$("timer").addEventListener("click", toggleTimer);
+$("btnCheer").addEventListener("click", cheer);
+$("btnWrong").addEventListener("click", wrongSound);
+$("btnMute").addEventListener("click", toggleMute);
+$("eventName").addEventListener("input", saveTeams);
+document.addEventListener("input", (e) => { if(e.target.closest("#teamsGrid")) saveTeams(); });
+
+loadTeams();
+checkResume();
+</script>
+</body>
+</html>
