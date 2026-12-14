@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>دوري المعلمين — انضم · Join</title>
+<style>
+  :root{--bg:#06111f;--panel:#0d2136;--panel2:#122c47;--line:#1e3d5c;--gold:#f4c451;--gold2:#ffd97a;
+        --ink:#fff;--muted:#a9c0d6;--ok:#38d39f;--bad:#ff6b6b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;font-family:Cairo,"Noto Sans Arabic","Segoe UI",system-ui,sans-serif;color:var(--ink);
+    background:radial-gradient(800px 500px at 80% -10%,#14395c 0,rgba(20,57,92,0) 60%),var(--bg);overflow-x:hidden}
+  .wrap{min-height:100%;display:flex;flex-direction:column;padding:16px 14px 22px;gap:14px}
+  .screen{display:none;flex-direction:column;gap:14px;flex:1}
+  .screen.active{display:flex}
+  .brand{margin-top:auto;text-align:center;color:#5c7c98;font-size:11px;letter-spacing:.1em}
+  h1{font-size:26px;margin:0;font-weight:900;text-align:center}
+  .sub{text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+  label{display:block;font-weight:800;font-size:14px;margin-bottom:6px;color:var(--muted)}
+  input{width:100%;font-family:inherit;font-size:22px;font-weight:800;color:var(--ink);background:#08182a;
+    border:2px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center}
+  input:focus{outline:none;border-color:var(--gold)}
+  #roomInput{letter-spacing:.4em;font-size:30px}
+  .btn{-webkit-appearance:none;appearance:none;cursor:pointer;font-family:inherit;font-weight:900;
+    background:linear-gradient(180deg,var(--gold2),var(--gold));color:#08131f;border:0;border-radius:14px;
+    padding:16px;font-size:19px;width:100%}
+  .btn:disabled{opacity:.5}
+  .btn.ghost{background:transparent;color:var(--gold);border:2px solid var(--line)}
+  .err{color:var(--bad);font-weight:800;font-size:14px;text-align:center;min-height:20px}
+  .emojis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .emojis button{font-size:26px;background:#08182a;border:2px solid var(--line);border-radius:12px;padding:8px 0;cursor:pointer}
+  .emojis button.on{border-color:var(--gold);background:#122c47}
+  .qtext{font-size:23px;font-weight:900;line-height:1.35;text-align:center}
+  .qimg{max-height:120px;display:block;margin:0 auto}
+  .opt{display:flex;align-items:center;gap:10px;width:100%;text-align:start;font-family:inherit;font-weight:800;
+    font-size:18px;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:14px;
+    padding:14px;cursor:pointer}
+  .opt b{background:var(--panel2);color:var(--gold);border-radius:8px;padding:2px 8px;font-size:15px}
+  .opt.right{border-color:var(--ok);background:rgba(56,211,159,.16)}
+  .opt.dim{opacity:.45}
+  .opt:disabled{opacity:.55}
+  .bar{height:10px;border-radius:99px;background:#08182a;overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;background:var(--gold);transition:width .2s linear}
+  .big{font-size:30px;font-weight:900;text-align:center;line-height:1.3}
+  .ok{color:var(--ok)}.bad{color:var(--bad)}.gold{color:var(--gold)}
+  .note{font-size:15px;line-height:1.6;text-align:center;color:var(--gold2);font-weight:800}
+  .sent{color:var(--muted);font-weight:700}
+  .score{display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:900}
+  .pill{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:800;color:var(--gold)}
+</style></head>
+<body>
+<div class="wrap">
+
+  <!-- JOIN -->
+  <section id="s-join" class="screen active">
+    <h1>دوري المعلمين</h1>
+    <div class="sub">اكتب كود الغرفة اللي على شاشة البروجيكتور، واسم فريقك.</div>
+    <div class="card">
+      <label for="roomInput">كود الغرفة</label>
+      <input id="roomInput" inputmode="numeric" maxlength="4" placeholder="----" autocomplete="off">
+    </div>
+    <div class="card">
+      <label for="nameInput">اسم الفريق</label>
+      <input id="nameInput" maxlength="22" placeholder="مثال: الفريق الأحمر" autocomplete="off">
+      <div style="height:12px"></div>
+      <label>إيموجي الفريق</label>
+      <div class="emojis" id="emojiPick"></div>
+    </div>
+    <button class="btn" id="btnJoin">انضم · Join</button>
+    <button class="btn ghost" id="btnResumeToggle" style="font-size:15px;padding:12px">رجعت؟ عندي كود فريق</button>
+    <div class="card" id="resumeBox" style="display:none">
+      <label for="teamCodeInput">كود الفريق (من موبايلك قبل كده)</label>
+      <input id="teamCodeInput" maxlength="6" placeholder="ABC12" autocomplete="off" style="letter-spacing:.2em">
+    </div>
+    <div class="err" id="joinErr"></div>
+    <div class="brand">FAST ENGLISH — MR. MAHMOUD FOUAD</div>
+  </section>
+
+  <!-- WAIT -->
+  <section id="s-wait" class="screen">
+    <div class="card" style="text-align:center">
+      <div class="big" id="waitTeam">—</div>
+      <div class="sub" id="waitRoom">غرفة ----</div>
+      <div class="score" style="margin-top:10px"><span class="pill">نقطتك: <b id="waitScore">0</b></span></div>
+    </div>
+    <div class="big gold" style="margin-top:20px">استنى المستر يبدأ…</div>
+    <div class="sub">لو قفلت الصفحة، ارجع بنفس اللينك وكود فريقك ونقطك هتفضل زي ما هي.</div>
+    <div class="brand">FAST ENGLISH — MR. MAHMOUD FOUAD</div>
+  </section>
+
+  <!-- QUESTION -->
+  <section id="s-q" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span class="pill" id="qRound">—</span>
+      <span class="pill" id="qNum">—</span>
+      <span class="pill">نقطتك: <b id="qScore">0</b></span>
+    </div>
+    <div class="bar"><i id="qBar"></i></div>
+    <div class="qtext" id="qText"></div>
+    <img class="qimg" id="qImg" alt="" style="display:none">
+    <div id="qOpts" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="big" id="qStatus"></div>
+    <div class="note" id="qRule" style="display:none"></div>
+    <div class="note sent" id="qSent" style="display:none"></div>
+    <div class="brand">FAST ENGLISH — MR. MAHMOUD FOUAD</div>
+  </section>
+
+</div>
+
+<script>
+window.QUIZ_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBLaKuN9q2EfUBfHfgxSaWScFq3vMLL_h8",
+  authDomain: "classy-sync-e5b9c.firebaseapp.com",
+  projectId: "classy-sync-e5b9c",
+  storageBucket: "classy-sync-e5b9c.firebasestorage.app",
+  messagingSenderId: "119045596362",
+  appId: "1:119045596362:web:3fb72a4d533527fe558033"
+};
+</script>
+<script>
+/* دوري المعلمين — بنك الأسئلة (٢٠ سؤال · ٤ جولات × ٥)
+   كل جولة: ar/en/secs/rules/questions
+   أنواع البيانات في السؤال:
+     q     نص السؤال
+     opts  الاختيارات (أو "TEAMS" لأسماء الفرق)
+     a     ترتيب الإجابة الصح (يبدأ من 0)
+     rule  (جولة القواعد) سطر أو سطرين يشرح ليه دي الصح — يظهر بعد كشف الإجابة
+     img   (جولة المفردات) صورة SVG مدمجة — تظهر مع السؤال
+     sent  (جولة المفردات) جملة فيها الكلمة — تظهر مع كشف الإجابة
+*/
+(function(){
+  function svg(inner, label){
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" aria-label="' + label + '">' +
+      '<rect width="120" height="120" rx="18" fill="#0d2136"/>' + inner + '</svg>');
+  }
+  var G = '#f4c451', W = '#e8f1f8', A = '#3ec1d3';
+
+  var IMG = {
+    clock: svg('<circle cx="60" cy="60" r="38" fill="none" stroke="' + G + '" stroke-width="6"/>' +
+               '<path d="M60 34 V62 L80 74" fill="none" stroke="' + W + '" stroke-width="6" stroke-linecap="round"/>', 'clock'),
+    key:   svg('<circle cx="44" cy="60" r="18" fill="none" stroke="' + G + '" stroke-width="7"/>' +
+               '<path d="M62 60 H96 M86 60 V74 M96 60 V72" fill="none" stroke="' + W + '" stroke-width="7" stroke-linecap="round"/>', 'key'),
+    umbrella: svg('<path d="M22 62 A38 38 0 0 1 98 62 Z" fill="' + A + '"/>' +
+               '<path d="M60 62 V92 a10 10 0 0 0 20 0" fill="none" stroke="' + W + '" stroke-width="6" stroke-linecap="round"/>', 'umbrella'),
+    chair: svg('<path d="M40 26 V78 M40 56 H84 V78 M84 26 V78 M44 78 V96 M80 78 V96" fill="none" stroke="' + G + '" stroke-width="7" stroke-linecap="round"/>', 'chair'),
+    bottle: svg('<path d="M52 20 H68 V38 a16 16 0 0 1 8 14 V96 a6 6 0 0 1 -6 6 H50 a6 6 0 0 1 -6 -6 V52 a16 16 0 0 1 8 -14 Z" fill="none" stroke="' + A + '" stroke-width="6"/>' +
+               '<path d="M44 66 H76" stroke="' + G + '" stroke-width="6"/>', 'bottle')
+  };
+
+  window.ROUNDS = [
+    {
+      ar: "الجولة الأولى — أساسيات القواعد",
+      en: "Round 1 — Grammar Basics",
+      secs: 20,
+      rules: "٥ أسئلة · قواعد بسيطة · بعد كل إجابة يظهر سطر يشرح القاعدة.",
+      questions: [
+        { q: "I have ___ orange in my bag.", opts: ["a", "an", "the", "some"], a: 1,
+          rule: "بنستخدم an قبل الكلمات اللي بتبدأ بصوت متحرك (a, e, i, o, u) زي orange." },
+        { q: "She ___ to school every day.", opts: ["go", "goes", "going", "gone"], a: 1,
+          rule: "مع he / she / it بنزوّد s على الفعل في المضارع البسيط: she goes." },
+        { q: "There ___ two books on the table.", opts: ["is", "are", "was", "be"], a: 1,
+          rule: "مع الجمع (two books) بنستخدم are، ومع المفرد بنستخدم is." },
+        { q: "I ___ my homework yesterday.", opts: ["do", "does", "did", "done"], a: 2,
+          rule: "كلمة yesterday معناها الماضي، فبنستخدم did مش do." },
+        { q: "The pen is ___ the bag.", opts: ["in", "on", "at", "of"], a: 0,
+          rule: "in = جوّه · on = على السطح · at = عند مكان محدد. القلم جوّه الشنطة → in." }
+      ]
+    },
+    {
+      ar: "الجولة الثانية — مفردات من الحياة اليومية",
+      en: "Round 2 — Everyday Words",
+      secs: 20,
+      rules: "٥ أسئلة · صورة + كلمة · بعد الإجابة تظهر جملة فيها الكلمة.",
+      questions: [
+        { q: "What is this?", img: IMG.clock, opts: ["A clock", "A door", "A spoon", "A phone"], a: 0,
+          sent: "The clock on the wall shows eight o'clock." },
+        { q: "What is this?", img: IMG.key, opts: ["A key", "A pen", "A cup", "A ring"], a: 0,
+          sent: "I always keep my house key in my bag." },
+        { q: "What is this?", img: IMG.umbrella, opts: ["An umbrella", "A hat", "A bag", "A window"], a: 0,
+          sent: "Take an umbrella — it's raining outside." },
+        { q: "What is this?", img: IMG.chair, opts: ["A chair", "A table", "A bed", "A shelf"], a: 0,
+          sent: "Please sit on the chair next to the window." },
+        { q: "What is this?", img: IMG.bottle, opts: ["A bottle", "A box", "A plate", "A basket"], a: 0,
+          sent: "I drink two bottles of water every day." }
+      ]
+    },
+    {
+      ar: "الجولة الثالثة — ألغاز إنجليزي سهلة",
+      en: "Round 3 — Easy Riddles",
+      secs: 25,
+      rules: "٥ ألغاز · اختار الإجابة الصح من ٤.",
+      questions: [
+        { q: "I have keys but no doors. What am I?", opts: ["A piano", "A car", "A house", "A book"], a: 0 },
+        { q: "The more you take, the more you leave behind. What are they?", opts: ["Footsteps", "Photos", "Coins", "Books"], a: 0 },
+        { q: "I go up but never come down. What am I?", opts: ["Your age", "A ball", "A bird", "The sun"], a: 0 },
+        { q: "I am full of holes but I still hold water. What am I?", opts: ["A sponge", "A cup", "A bag", "A shoe"], a: 0 },
+        { q: "I am white and cold, and I melt in your hand. What am I?", opts: ["Ice", "Milk", "Paper", "Sugar"], a: 0 }
+      ]
+    },
+    {
+      ar: "الجولة الرابعة — معلومات عامة خفيفة",
+      en: "Round 4 — Light General Knowledge",
+      secs: 20,
+      rules: "٥ أسئلة عامة سهلة · اختار الإجابة الصح.",
+      questions: [
+        { q: "How many days are there in a week?", opts: ["5", "6", "7", "8"], a: 2 },
+        { q: "What is the capital of Oman?", opts: ["Salalah", "Muscat", "Sohar", "Nizwa"], a: 1 },
+        { q: "How many minutes are there in an hour?", opts: ["30", "45", "60", "90"], a: 2 },
+        { q: "Which animal is called the king of the jungle?", opts: ["The lion", "The horse", "The cat", "The camel"], a: 0 },
+        { q: "How many colours are there in a rainbow?", opts: ["3", "5", "7", "10"], a: 2 }
+      ]
+    }
+  ];
+})();
+
+</script>
+<script>
+/* دوري المعلمين — طبقة المزامنة
+   واجهة واحدة، وتنفيذين:
+   • mock     : تخزين محلي + قنوات بين التابات (للاختبار على نفس الجهاز بدون نت)
+   • firebase : Firestore، collection واحد اسمه teachersQuiz بس
+   المسارات:
+     teachersQuiz/{code}                     ← مستند اللعبة (المضيف بيسمعه)
+     teachersQuiz/{code}/teams/{teamId}      ← مستند الفريق (الموبايل بيسمعه)
+     teachersQuiz/{code}/questions/{n}       ← مستند السؤال (transaction أول إجابة صح)
+*/
+(function(){
+  "use strict";
+  var CFG = window.QUIZ_FIREBASE_CONFIG || null;
+  var COLL = "teachersQuiz";
+  var NS = "tq_mock_v1";
+  var CH = "tq_channel_v1";
+
+  /* ---------------- mock backend ---------------- */
+  function mread(){
+    try{ return JSON.parse(localStorage.getItem(NS) || "{}"); }catch(e){ return {}; }
+  }
+  function mwrite(db, paths){
+    localStorage.setItem(NS, JSON.stringify(db));
+    try{
+      var bc = new BroadcastChannel(CH);
+      bc.postMessage({paths: paths});
+      bc.close();
+    }catch(e){}
+  }
+  function mget(db, p){ return db[p] || null; }
+  function mset(db, p, v, changed){
+    db[p] = v;
+    if(changed) changed.push(p);
+  }
+  var mockSubs = [];
+  function mockEmit(paths){
+    mockSubs.forEach(function(s){
+      if(paths.some(function(p){ return p === s.path || p.indexOf(s.path + "/") === 0 || s.path.indexOf(p + "/") === 0; })){
+        var db = mread();
+        s.cb(mget(db, s.path));
+      }
+    });
+  }
+  try{
+    var bcIn = new BroadcastChannel(CH);
+    bcIn.onmessage = function(e){ mockEmit((e.data && e.data.paths) || []); };
+  }catch(e){}
+  window.addEventListener("storage", function(e){
+    if(e.key === NS) mockEmit(Object.keys(mread()));
+  });
+  function mockSub(path, cb){
+    var s = {path: path, cb: cb};
+    mockSubs.push(s);
+    var db = mread();
+    setTimeout(function(){ cb(mget(db, path)); }, 0);
+    return function(){ mockSubs = mockSubs.filter(function(x){ return x !== s; }); };
+  }
+
+  var Mock = {
+    name: "mock",
+    createRoom: function(code){
+      var db = mread();
+      if(db[COLL + "/" + code]) return Promise.reject(new Error("الكود مستخدم، جرب رقم تاني"));
+      var changed = [];
+      mset(db, COLL + "/" + code, {status: "lobby", ri: 0, qi: 0, createdAt: Date.now(), teams: {}, q: null}, changed);
+      mwrite(db, changed);
+      return Promise.resolve({code: code});
+    },
+    joinTeam: function(code, teamId, name, emoji){
+      var db = mread();
+      var game = mget(db, COLL + "/" + code);
+      if(!game) return Promise.reject(new Error("مفيش غرفة بالكود ده"));
+      if(game.status !== "lobby") return Promise.reject(new Error("الغرفة اتقفلت — اللعبة بدأت"));
+      var p = COLL + "/" + code + "/teams/" + teamId;
+      var cur = mget(db, p);
+      var team = cur || {name: name, emoji: emoji, score: 0, q: null, lastSeen: Date.now()};
+      team.name = name; team.emoji = emoji; team.lastSeen = Date.now();
+      var changed = [];
+      mset(db, p, team, changed);
+      game.teams = game.teams || {};
+      game.teams[teamId] = {name: name, emoji: emoji, score: team.score};
+      mset(db, COLL + "/" + code, game, changed);
+      mwrite(db, changed);
+      return Promise.resolve({teamId: teamId, score: team.score});
+    },
+    listenGame: function(code, cb){ return mockSub(COLL + "/" + code, cb); },
+    listenTeam: function(code, teamId, cb){ return mockSub(COLL + "/" + code + "/teams/" + teamId, cb); },
+    listenQuestion: function(code, n, cb){ return mockSub(COLL + "/" + code + "/questions/" + n, cb); },
+    startGame: function(code){
+      var db = mread();
+      var game = mget(db, COLL + "/" + code);
+      if(!game) return Promise.reject(new Error("مفيش غرفة"));
+      game.status = "playing";
+      var changed = [];
+      mset(db, COLL + "/" + code, game, changed);
+      mwrite(db, changed);
+      return Promise.resolve();
+    },
+    /* المضيف: يكتب مؤشر السؤال الحالي في مستند اللعبة وفي مستند كل فريق */
+    setPointer: function(code, ptr){
+      var db = mread();
+      var game = mget(db, COLL + "/" + code);
+      if(!game) return Promise.reject(new Error("مفيش غرفة"));
+      var changed = [];
+      game.ri = ptr.ri; game.qi = ptr.qi;
+      game.q = {n: ptr.n, ri: ptr.ri, qi: ptr.qi, startedAt: ptr.startedAt, secs: ptr.secs};
+      mset(db, COLL + "/" + code, game, changed);
+      Object.keys(game.teams || {}).forEach(function(tid){
+        var tp = COLL + "/" + code + "/teams/" + tid;
+        var t = mget(db, tp) || {name: game.teams[tid].name, emoji: game.teams[tid].emoji, score: 0};
+        t.q = {n: ptr.n, ri: ptr.ri, qi: ptr.qi, startedAt: ptr.startedAt, secs: ptr.secs, state: "open"};
+        mset(db, tp, t, changed);
+      });
+      mset(db, COLL + "/" + code + "/questions/" + ptr.n,
+           mget(db, COLL + "/" + code + "/questions/" + ptr.n) || {n: ptr.n, winner: null, answers: {}, closed: {}}, changed);
+      mwrite(db, changed);
+      return Promise.resolve();
+    },
+    /* الفريق: إجابة. أول إجابة صح بس اللي تاخد النقطة */
+    submitAnswer: function(code, n, teamId, choice, correctIndex){
+      var db = mread();
+      var qp = COLL + "/" + code + "/questions/" + n;
+      var q = mget(db, qp) || {n: n, winner: null, answers: {}, closed: {}};
+      if(q.winner) return Promise.resolve({result: q.winner === teamId ? "won" : "late", winner: q.winner});
+      if(q.closed && q.closed[teamId]) return Promise.resolve({result: "already"});
+      if(q.answers && q.answers[teamId] != null) return Promise.resolve({result: "already"});
+      var changed = [];
+      q.answers = q.answers || {};
+      q.answers[teamId] = choice;
+      if(choice === correctIndex){
+        q.winner = teamId;
+        var tp = COLL + "/" + code + "/teams/" + teamId;
+        var t = mget(db, tp) || {score: 0};
+        t.score = (t.score || 0) + 1;
+        t.q = Object.assign({}, t.q || {}, {state: "won"});
+        mset(db, tp, t, changed);
+        var game = mget(db, COLL + "/" + code);
+        if(game && game.teams && game.teams[teamId]){ game.teams[teamId].score = t.score; mset(db, COLL + "/" + code, game, changed); }
+      } else {
+        q.closed = q.closed || {};
+        q.closed[teamId] = true;
+        var tp2 = COLL + "/" + code + "/teams/" + teamId;
+        var t2 = mget(db, tp2);
+        if(t2){ t2.q = Object.assign({}, t2.q || {}, {state: "lost"}); mset(db, tp2, t2, changed); }
+      }
+      mset(db, qp, q, changed);
+      mwrite(db, changed);
+      return Promise.resolve({result: choice === correctIndex ? "won" : "wrong"});
+    },
+    endGame: function(code){
+      var db = mread();
+      var game = mget(db, COLL + "/" + code);
+      if(!game) return Promise.resolve();
+      game.status = "ended";
+      var changed = [];
+      mset(db, COLL + "/" + code, game, changed);
+      mwrite(db, changed);
+      return Promise.resolve();
+    },
+    announceWinner: function(code, teamIds, payload){
+      var db = mread(), changed = [];
+      (teamIds||[]).forEach(function(tid){
+        var p = COLL + "/" + code + "/teams/" + tid, t = mget(db, p);
+        if(!t) return;
+        t.q = Object.assign({}, t.q || {}, payload);
+        mset(db, p, t, changed);
+      });
+      mwrite(db, changed);
+      return Promise.resolve();
+    },
+    signIn: function(){ return Promise.resolve({uid: "mock"}); },
+    resetMock: function(){ localStorage.removeItem(NS); }
+  };
+
+  /* ---------------- firebase backend ---------------- */
+  function FirebaseBackend(){
+    var appMod = null, fsMod = null, authMod = null, app = null, ready = null;
+    function load(){
+      if(ready) return ready;
+      ready = Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+      ]).then(function(m){
+        appMod = m[0]; fsMod = m[1]; authMod = m[2];
+        app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(CFG);
+        fsMod.getFirestore(app);
+        return app;
+      });
+      return ready;
+    }
+    function db(){ return fsMod.getFirestore(app); }
+    function doc(p){ return fsMod.doc(db(), p); }
+    function signIn(){
+      return load().then(function(){
+        var auth = authMod.getAuth(app);
+        if(auth.currentUser) return auth.currentUser;
+        return authMod.signInAnonymously(auth).then(function(c){ return c.user; });
+      });
+    }
+    return {
+      name: "firebase",
+      signIn: function(){ return signIn(); },
+      createRoom: function(code){
+        return signIn().then(function(){
+          return fsMod.runTransaction(db(), function(tx){
+            var ref = doc(COLL + "/" + code);
+            return tx.get(ref).then(function(snap){
+              if(snap.exists()) throw new Error("الكود مستخدم، جرب رقم تاني");
+              tx.set(ref, {status: "lobby", ri: 0, qi: 0, createdAt: Date.now(), teams: {}, q: null});
+            });
+          }).then(function(){ return {code: code}; });
+        });
+      },
+      joinTeam: function(code, teamId, name, emoji){
+        return signIn().then(function(){
+          return fsMod.runTransaction(db(), function(tx){
+            var gref = doc(COLL + "/" + code);
+            var tref = doc(COLL + "/" + code + "/teams/" + teamId);
+            return Promise.all([tx.get(gref), tx.get(tref)]).then(function(r){
+              var g = r[0], t = r[1];
+              if(!g.exists()) throw new Error("مفيش غرفة بالكود ده");
+              var gd = g.data();
+              if(gd.status !== "lobby" && !t.exists()) throw new Error("الغرفة اتقفلت — اللعبة بدأت");
+              var score = t.exists() ? (t.data().score || 0) : 0;
+              tx.set(tref, {name: name, emoji: emoji, score: score, q: t.exists() ? (t.data().q || null) : null, lastSeen: Date.now()}, {merge: true});
+              var teams = gd.teams || {};
+              teams[teamId] = {name: name, emoji: emoji, score: score};
+              tx.update(gref, {teams: teams});
+              return {teamId: teamId, score: score};
+            });
+          });
+        });
+      },
+      listenGame: function(code, cb){
+        var un = null;
+        load().then(function(){
+          un = fsMod.onSnapshot(doc(COLL + "/" + code), function(s){ cb(s.exists() ? s.data() : null); }, function(){ cb(null); });
+        });
+        return function(){ if(un) un(); };
+      },
+      listenTeam: function(code, teamId, cb){
+        var un = null;
+        load().then(function(){
+          un = fsMod.onSnapshot(doc(COLL + "/" + code + "/teams/" + teamId), function(s){ cb(s.exists() ? s.data() : null); }, function(){ cb(null); });
+        });
+        return function(){ if(un) un(); };
+      },
+      listenQuestion: function(code, n, cb){
+        var un = null;
+        load().then(function(){
+          un = fsMod.onSnapshot(doc(COLL + "/" + code + "/questions/" + n), function(s){ cb(s.exists() ? s.data() : null); }, function(){ cb(null); });
+        });
+        return function(){ if(un) un(); };
+      },
+      startGame: function(code){
+        return signIn().then(function(){ return fsMod.updateDoc(doc(COLL + "/" + code), {status: "playing"}); });
+      },
+      setPointer: function(code, ptr){
+        return signIn().then(function(){
+          return fsMod.runTransaction(db(), function(tx){
+            var gref = doc(COLL + "/" + code);
+            return tx.get(gref).then(function(g){
+              if(!g.exists()) throw new Error("مفيش غرفة");
+              var gd = g.data();
+              tx.update(gref, {ri: ptr.ri, qi: ptr.qi, q: {n: ptr.n, ri: ptr.ri, qi: ptr.qi, startedAt: ptr.startedAt, secs: ptr.secs}});
+              Object.keys(gd.teams || {}).forEach(function(tid){
+                /* تحديث كامل لحقل q عشان أي بيانات قديمة (اسم الفايز السابق) تتمسح */
+                tx.update(doc(COLL + "/" + code + "/teams/" + tid),
+                  {q: {n: ptr.n, ri: ptr.ri, qi: ptr.qi, startedAt: ptr.startedAt, secs: ptr.secs, state: "open",
+                       winnerId: null, winnerName: null, winnerEmoji: null}});
+              });
+              tx.set(doc(COLL + "/" + code + "/questions/" + ptr.n), {n: ptr.n, winner: null, answers: {}, closed: {}});
+            });
+          });
+        });
+      },
+      submitAnswer: function(code, n, teamId, choice, correctIndex){
+        return signIn().then(function(){
+          return fsMod.runTransaction(db(), function(tx){
+            var qref = doc(COLL + "/" + code + "/questions/" + n);
+            var tref = doc(COLL + "/" + code + "/teams/" + teamId);
+            var gref = doc(COLL + "/" + code);
+            return Promise.all([tx.get(qref), tx.get(tref), tx.get(gref)]).then(function(r){
+              var q = r[0].exists() ? r[0].data() : {winner: null, answers: {}, closed: {}};
+              var t = r[1].exists() ? r[1].data() : {};
+              var g = r[2].exists() ? r[2].data() : {};
+              if(q.winner) return {result: q.winner === teamId ? "won" : "late", winner: q.winner};
+              if((q.answers || {})[teamId] != null) return {result: "already"};
+              var answers = q.answers || {};
+              answers[teamId] = choice;
+              if(choice === correctIndex){
+                var score = (t.score || 0) + 1;
+                tx.update(qref, {winner: teamId, answers: answers});
+                tx.set(tref, {score: score, q: Object.assign({}, t.q || {}, {state: "won"})}, {merge: true});
+                var teams = g.teams || {};
+                if(teams[teamId]){ teams[teamId].score = score; tx.update(gref, {teams: teams}); }
+                return {result: "won", score: score};
+              }
+              var closed = q.closed || {};
+              closed[teamId] = true;
+              tx.update(qref, {answers: answers, closed: closed});
+              tx.set(tref, {q: Object.assign({}, t.q || {}, {state: "lost"})}, {merge: true});
+              return {result: "wrong"};
+            });
+          });
+        });
+      },
+      announceWinner: function(code, teamIds, payload){
+        return signIn().then(function(){
+          var batch = fsMod.writeBatch(db());
+          (teamIds||[]).forEach(function(tid){
+            batch.set(doc(COLL + "/" + code + "/teams/" + tid), {q: payload}, {merge: true});
+          });
+          return batch.commit();
+        });
+      },
+      endGame: function(code){
+        return signIn().then(function(){ return fsMod.updateDoc(doc(COLL + "/" + code), {status: "ended"}); });
+      },
+      resetMock: function(){}
+    };
+  }
+
+  var backend = CFG && CFG.apiKey ? FirebaseBackend() : Mock;
+  window.QuizSync = backend;
+  window.QuizSync.isMock = backend === Mock;
+})();
+
+</script>
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var EMOJIS = ["🦁","🦅","🐬","🦊","🐺","🐼"];
+var LS = {room:"tq_room", team:"tq_team_", last:"tq_last"};
+var S = {code:null, teamId:null, name:null, emoji:EMOJIS[0], team:null, unTeam:null, curN:null,
+         answered:false, secs:20, localStart:0, tickId:null};
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function show(id){ document.querySelectorAll(".screen").forEach(function(s){s.classList.remove("active");}); $(id).classList.add("active"); }
+function flat(n){
+  var k = 0;
+  for(var ri=0; ri<ROUNDS.length; ri++){
+    for(var qi=0; qi<ROUNDS[ri].questions.length; qi++){
+      if(k === n) return {ri:ri, qi:qi, r:ROUNDS[ri], q:ROUNDS[ri].questions[qi]};
+      k++;
+    }
+  }
+  return null;
+}
+function totalQ(){ return ROUNDS.reduce(function(a,r){ return a + r.questions.length; },0); }
+
+/* emoji picker */
+$("emojiPick").innerHTML = EMOJIS.map(function(e,i){
+  return '<button data-e="'+e+'" class="'+(i===0?"on":"")+'">'+e+'</button>';
+}).join("");
+$("emojiPick").addEventListener("click", function(ev){
+  var b = ev.target.closest("button"); if(!b) return;
+  S.emoji = b.dataset.e;
+  this.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+});
+$("btnResumeToggle").addEventListener("click", function(){
+  var box = $("resumeBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+});
+
+/* join */
+function join(){
+  var code = ($("roomInput").value || "").replace(/\D/g,"").slice(0,4);
+  var name = ($("nameInput").value || "").trim();
+  var resumeCode = ($("teamCodeInput").value || "").trim().toUpperCase();
+  $("joinErr").textContent = "";
+  if(code.length !== 4){ $("joinErr").textContent = "اكتب كود الغرفة (٤ أرقام)"; return; }
+  if(resumeCode){
+    S.code = code; S.teamId = resumeCode;
+    $("btnJoin").disabled = true;
+    resume();
+    return;
+  }
+  if(name.length < 2){ $("joinErr").textContent = "اكتب اسم الفريق"; return; }
+  var teamId = Math.random().toString(36).slice(2,7).toUpperCase();
+  $("btnJoin").disabled = true;
+  QuizSync.joinTeam(code, teamId, name, S.emoji).then(function(res){
+    S.code = code; S.teamId = teamId; S.name = name;
+    try{ localStorage.setItem(LS.team + code, teamId); localStorage.setItem(LS.last, JSON.stringify({code:code, teamId:teamId})); }catch(e){}
+    startListening();
+  }).catch(function(e){
+    $("btnJoin").disabled = false;
+    $("joinErr").textContent = e && e.message ? e.message : "مش قادر أنضم";
+  });
+}
+function resume(){
+  QuizSync.signIn().then(function(){
+    startListening();
+  }).catch(function(e){ $("btnJoin").disabled = false; $("joinErr").textContent = "مش قادر أدخل: " + e.message; });
+}
+
+function startListening(){
+  if(S.unTeam) S.unTeam();
+  S.unTeam = QuizSync.listenTeam(S.code, S.teamId, function(t){
+    if(!t){ $("joinErr").textContent = "مفيش فريق بالكود ده في الغرفة"; $("btnJoin").disabled = false; return; }
+    S.team = t;
+    if(!S.name) S.name = t.name;
+    $("waitTeam").textContent = (t.emoji || "") + " " + t.name;
+    $("waitRoom").textContent = "غرفة " + S.code + " · كود فريقك " + S.teamId;
+    $("waitScore").textContent = String(t.score || 0);
+    $("qScore").textContent = String(t.score || 0);
+    if(t.q && t.q.n != null){ onQuestion(t.q); } else { show("s-wait"); }
+  });
+}
+
+function onQuestion(p){
+  var f = flat(p.n);
+  if(!f){ show("s-wait"); return; }
+  if(S.curN !== p.n){
+    S.curN = p.n; S.answered = false; S.myResult = null;
+    S.secs = p.secs || f.r.secs || 20;
+    S.localStart = Date.now();
+    $("qRound").textContent = (f.ri+1) + " / " + ROUNDS.length + " · " + f.r.en;
+    $("qNum").textContent = (f.qi+1) + " / " + f.r.questions.length;
+    $("qText").textContent = f.q.q;
+    if(f.q.img){ $("qImg").src = f.q.img; $("qImg").style.display = "block"; } else { $("qImg").style.display = "none"; }
+    $("qOpts").innerHTML = (f.q.opts||[]).map(function(o,i){
+      return '<button class="opt" data-i="'+i+'"><b>'+String.fromCharCode(65+i)+'</b><span>'+esc(o)+'</span></button>';
+    }).join("");
+    $("qOpts").querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){ answer(+b.dataset.i); });
+    });
+    $("qStatus").textContent = ""; $("qStatus").className = "big";
+    $("qRule").style.display = "none"; $("qSent").style.display = "none";
+    startTick();
+    show("s-q");
+  }
+  /* الحالة اللي بتيجي من المستند بعد الإجابة أو بعد ما حد يسبقك */
+  if(p.state === "won"){ setStatus("إجابتك صح! +1 🎉", "ok"); lockOpts(); revealAll(f.q); }
+  else if(p.state === "lost"){ setStatus("غلط — السؤال اتقفل لفريقك", "bad"); lockOpts(); }
+  else if(p.state === "none"){ setStatus("محدش جاوب في الوقت ⏱️", "gold"); lockOpts(); revealAll(f.q); }
+  else if(p.winnerName && S.myResult !== "won" && S.myResult !== "wrong"){ lateMsg(p); revealAll(f.q); }
+}
+
+function lateMsg(p){
+  setStatus("سبقك " + p.winnerEmoji + " " + p.winnerName + " — بجزء من الثانية ⚡", "gold");
+  lockOpts();
+}
+
+function setStatus(txt, cls){ var el = $("qStatus"); el.textContent = txt; el.className = "big " + (cls||""); }
+function lockOpts(){ $("qOpts").querySelectorAll("button").forEach(function(b){ b.disabled = true; }); }
+function revealAll(q){
+  $("qOpts").querySelectorAll("button").forEach(function(b){
+    if(+b.dataset.i === q.a) b.classList.add("right"); else b.classList.add("dim");
+  });
+  if(q.rule){ $("qRule").textContent = q.rule; $("qRule").style.display = "block"; }
+  if(q.sent){ $("qSent").textContent = q.sent; $("qSent").style.display = "block"; }
+}
+
+function answer(choice){
+  if(S.answered || !S.curN && S.curN !== 0) return;
+  var f = flat(S.curN); if(!f) return;
+  S.answered = true;
+  lockOpts();
+  setStatus("بنبعت إجابتك…", "gold");
+  QuizSync.submitAnswer(S.code, S.curN, S.teamId, choice, f.q.a).then(function(res){
+    S.myResult = res.result;
+    if(res.result === "won"){
+      setStatus("إجابتك صح! +1 🎉", "ok");
+      revealAll(f.q);
+    } else if(res.result === "wrong"){
+      setStatus("غلط — السؤال اتقفل لفريقك", "bad");
+    } else if(res.result === "late"){
+      var p = S.team && S.team.q;
+      if(p && p.winnerName){ lateMsg(p); } else { setStatus("سبقك فريق تاني — بجزء من الثانية ⚡", "gold"); }
+      revealAll(f.q);
+    } else {
+      setStatus("جاوبت قبل كده على السؤال ده", "gold");
+    }
+  }).catch(function(e){
+    S.answered = false;
+    setStatus("النت قطع؟ جرّب تاني", "bad");
+    $("qOpts").querySelectorAll("button").forEach(function(b){ b.disabled = false; });
+    console.warn(e && e.message);
+  });
+}
+
+/* timer */
+function startTick(){
+  if(S.tickId) clearInterval(S.tickId);
+  tickOnce();
+  S.tickId = setInterval(tickOnce, 200);
+}
+function tickOnce(){
+  var left = Math.max(0, S.secs - (Date.now() - S.localStart)/1000);
+  $("qBar").style.width = Math.round(left/S.secs*100) + "%";
+  if(left <= 0 && S.tickId){ clearInterval(S.tickId); S.tickId = null; }
+}
+
+/* auto resume */
+(function(){
+  try{
+    var last = JSON.parse(localStorage.getItem(LS.last) || "null");
+    if(last && last.code && last.teamId){
+      S.code = last.code; S.teamId = last.teamId;
+      $("roomInput").value = last.code;
+      QuizSync.signIn().then(startListening).catch(function(){});
+    }
+  }catch(e){}
+  var m = location.search.match(/code=(\d{4})/);
+  if(m && !$("roomInput").value) $("roomInput").value = m[1];
+})();
+
+$("btnJoin").addEventListener("click", join);
+$("roomInput").addEventListener("input", function(){ this.value = this.value.replace(/\D/g,"").slice(0,4); });
+</script>
+</body></html>
